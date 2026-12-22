@@ -5,10 +5,6 @@ using System;
 
 namespace JakePerry.SourceGen
 {
-    // TODO: Does this type also need to support things like 'ref struct' + 'readonly struct'?
-    // Maybe rather than separate m_kind & m_isRecord it should just be a concrete set of
-    // known declaration values just like an enum.
-
     // TODO: Improve documentation
 
     /// <summary>
