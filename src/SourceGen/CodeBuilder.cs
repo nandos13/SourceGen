@@ -100,9 +100,8 @@ namespace JakePerry.SourceGen
                 return;
             }
 
-            // TODO: Upgrade to use SyntaxFacts.IsNewLine()?
             int nl;
-            while ((nl = span.IndexOfAny('\r', '\n')) > -1)
+            while ((nl = FindNewline(span)) > -1)
             {
                 CommitToBuilder(this, span.Slice(0, nl));
 
@@ -117,6 +116,17 @@ namespace JakePerry.SourceGen
 
             CommitToBuilder(this, span);
 
+            static int FindNewline(ReadOnlySpan<char> span)
+            {
+                for (int i = 0; i < span.Length; ++i)
+                    if (SyntaxFacts.IsNewLine(span[i]))
+                    {
+                        return i;
+                    }
+
+                return -1;
+            }
+
             static void CommitToBuilder(CodeBuilder cb, ReadOnlySpan<char> span)
             {
                 if (span.Length == 0) return;
@@ -128,7 +138,7 @@ namespace JakePerry.SourceGen
 
         public CodeBuilder Append(char value)
         {
-            if (AutoIndent && (value == '\r' || value == '\n'))
+            if (AutoIndent && SyntaxFacts.IsNewLine(value))
             {
                 WriteNewline();
             }
@@ -215,7 +225,7 @@ namespace JakePerry.SourceGen
                         }
                         // Lone surrogate isn't valid text, lost when the generated file is
                         // saved as UTF-8.
-                        else if (char.IsControl(c) || char.IsSurrogate(c) || IsLineBreak(c))
+                        else if (char.IsControl(c) || char.IsSurrogate(c) || SyntaxFacts.IsNewLine(c))
                         {
                             AppendUnicodeEscape(_sb, c);
                         }
@@ -230,9 +240,6 @@ namespace JakePerry.SourceGen
             if (!skipQuotes) _sb.Append('"');
 
             return this;
-
-            // 'U+2028' and 'U+2029' are treated as line breaks, which end a regular literal (CS1010).
-            static bool IsLineBreak(char c) => c == '\u2028' || c == '\u2029';
 
             static void AppendUnicodeEscape(StringBuilder sb, char c)
             {
