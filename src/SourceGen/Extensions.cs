@@ -1,7 +1,6 @@
 ﻿#nullable enable
 
 using Microsoft.CodeAnalysis.Text;
-using System;
 using System.Text;
 
 namespace JakePerry.SourceGen
