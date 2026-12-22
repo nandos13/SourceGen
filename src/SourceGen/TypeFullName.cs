@@ -2,7 +2,7 @@
 using System;
 using System.Text;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     /// <summary>
     /// Represents the full name of a type, in a similar format to

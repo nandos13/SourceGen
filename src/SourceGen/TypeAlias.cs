@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Immutable;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     public readonly struct TypeAlias
     {

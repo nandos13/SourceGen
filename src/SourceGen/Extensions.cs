@@ -2,7 +2,7 @@
 using System;
 using System.Text;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     internal static class Extensions
     {

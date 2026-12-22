@@ -1,7 +1,7 @@
 ﻿using Microsoft.CodeAnalysis.Text;
 using System;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     /// <summary>
     /// Pairs a string of text &amp; a <see cref="Microsoft.CodeAnalysis.Text.TextSpan"/>.

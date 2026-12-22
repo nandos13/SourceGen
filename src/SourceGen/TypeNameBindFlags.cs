@@ -1,6 +1,6 @@
 using System;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     /// <summary>
     /// Flags used by <see cref="SourceGenUtil.BindTypeName"/>.

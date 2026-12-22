@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using System.Collections.Immutable;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     /// <summary>
     /// Describes why <see cref="SourceGenUtil.BindTypeName"/> could not bind a type name.

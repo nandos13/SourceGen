@@ -1,7 +1,7 @@
 ﻿using Microsoft.CodeAnalysis.Text;
 using System;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     // TODO: Move this out to a common package, it will be useful for future projects
     public static class CodeAnalysisExtensions

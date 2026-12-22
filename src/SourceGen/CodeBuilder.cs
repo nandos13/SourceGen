@@ -4,9 +4,9 @@ using System;
 using System.Collections.Immutable;
 using System.Text;
 
-using static SourceGenerator.SourceGenUtil;
+using static JakePerry.SourceGen.SourceGenUtil;
 
-namespace SourceGenerator
+namespace JakePerry.SourceGen
 {
     // TODO: Decide if this should expose the StringBuilder and the plumbing methods.
     // Maybe it should be hidden and the class can keep more state like whether the current
