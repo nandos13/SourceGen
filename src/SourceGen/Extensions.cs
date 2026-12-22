@@ -1,17 +1,21 @@
 ﻿#nullable enable
 
 using Microsoft.CodeAnalysis.Text;
+using System;
 using System.Text;
 
 namespace JakePerry.SourceGen
 {
     internal static class Extensions
     {
-        public static StringBuilder Append(this StringBuilder sb, LazyTextSpan span)
+        // Don't have access to this overload in netstandard2.0
+        public static StringBuilder Append(this StringBuilder sb, ReadOnlySpan<char> span)
         {
-            TextSpan ts = span.TextSpan;
-            sb.Append(span.Text, ts.Start, ts.Length);
-
+            sb.EnsureCapacity(sb.Length + span.Length);
+            foreach (char c in span)
+            {
+                sb.Append(c);
+            }
             return sb;
         }
 

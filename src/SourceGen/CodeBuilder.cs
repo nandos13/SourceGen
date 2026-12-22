@@ -167,11 +167,7 @@ namespace JakePerry.SourceGen
 
         public CodeBuilder Append(ReadOnlySpan<char> span)
         {
-            _sb.EnsureCapacity(_sb.Length + span.Length);
-            foreach (char c in span)
-            {
-                _sb.Append(c);
-            }
+            _sb.Append(span);
             return this;
         }
 
