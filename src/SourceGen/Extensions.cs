@@ -6,13 +6,11 @@ namespace JakePerry.SourceGen
 {
     internal static class Extensions
     {
-        // Don't have access to this overload in the current version required for Unity code generators
-        public static unsafe StringBuilder Append(this StringBuilder sb, ReadOnlySpan<char> span)
+        public static StringBuilder Append(this StringBuilder sb, LazyTextSpan span)
         {
-            fixed (char* ptr = span)
-            {
-                sb.Append(ptr, span.Length);
-            }
+            TextSpan ts = span.TextSpan;
+            sb.Append(span.Text, ts.Start, ts.Length);
+
             return sb;
         }
 

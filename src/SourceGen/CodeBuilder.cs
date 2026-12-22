@@ -97,7 +97,6 @@ namespace JakePerry.SourceGen
         public CodeBuilder Append(char value, int repeatCount) { _sb.Append(value, repeatCount); return this; }
         public CodeBuilder Append(char[] value, int startIndex, int charCount) { _sb.Append(value, startIndex, charCount); return this; }
         public CodeBuilder Append(string value, int startIndex, int count) { _sb.Append(value, startIndex, count); return this; }
-        public unsafe CodeBuilder Append(char* value, int valueCount) { _sb.Append(value, valueCount); return this; }
 
         public CodeBuilder AppendFormat(IFormatProvider provider, string format, object arg0) { _sb.AppendFormat(provider, format, arg0); return this; }
         public CodeBuilder AppendFormat(IFormatProvider provider, string format, object arg0, object arg1) { _sb.AppendFormat(provider, format, arg0, arg1); return this; }
@@ -164,11 +163,12 @@ namespace JakePerry.SourceGen
             return null;
         }
 
-        public unsafe CodeBuilder Append(ReadOnlySpan<char> span)
+        public CodeBuilder Append(ReadOnlySpan<char> span)
         {
-            fixed (char* ptr = span)
+            _sb.EnsureCapacity(_sb.Length + span.Length);
+            foreach (char c in span)
             {
-                _sb.Append(ptr, span.Length);
+                _sb.Append(c);
             }
             return this;
         }

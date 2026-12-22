@@ -9,7 +9,6 @@ using System.Threading;
 
 namespace JakePerry.SourceGen
 {
-    // TODO: Move this out to a common package, it will be useful for future projects
     public static class SourceGenUtil
     {
         public static AttributeSyntax? FindNamedAttributeSyntax(
