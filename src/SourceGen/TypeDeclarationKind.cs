@@ -20,7 +20,7 @@ namespace JakePerry.SourceGen
     /// Note: <c>enum</c> &amp; <c>delegate</c> are deliberately excluded since neither
     /// can be declared as <see langword="partial"/> or has a body to emit code into.
     /// </remarks>
-    public readonly struct TypeDeclarationKind : IEquatable<TypeDeclarationKind>
+    internal readonly struct TypeDeclarationKind : IEquatable<TypeDeclarationKind>
     {
         private const int _Unknown = 0;
         private const int _Class = 1;

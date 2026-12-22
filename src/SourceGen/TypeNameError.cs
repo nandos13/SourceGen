@@ -7,7 +7,7 @@ namespace JakePerry.SourceGen
     /// <summary>
     /// Describes why <see cref="SourceGenUtil.BindTypeName"/> could not bind a type name.
     /// </summary>
-    public readonly struct TypeNameError
+    internal readonly struct TypeNameError
     {
         public enum Kind : byte
         {

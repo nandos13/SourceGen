@@ -6,7 +6,7 @@ namespace JakePerry.SourceGen
     /// Flags used by <see cref="SourceGenUtil.BindTypeName"/>.
     /// </summary>
     [Flags]
-    public enum TypeNameBindFlags
+    internal enum TypeNameBindFlags
     {
         None = 0,
 

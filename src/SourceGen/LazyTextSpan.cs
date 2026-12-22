@@ -6,7 +6,7 @@ namespace JakePerry.SourceGen
     /// <summary>
     /// Pairs a string of text &amp; a <see cref="Microsoft.CodeAnalysis.Text.TextSpan"/>.
     /// </summary>
-    public readonly struct LazyTextSpan
+    internal readonly struct LazyTextSpan
     {
         public string Text { get; }
 

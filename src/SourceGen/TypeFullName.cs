@@ -19,7 +19,7 @@ namespace JakePerry.SourceGen
     /// </code>
     /// Is expressed as <c>Ns.SubNs.Outer+Inner`1</c> rather than <c>Ns.SubNs.Outer.Inner&lt;T&gt;</c>.
     /// </summary>
-    public readonly struct TypeFullName : IEquatable<TypeFullName>
+    internal readonly struct TypeFullName : IEquatable<TypeFullName>
     {
         private readonly string? m_containingTypes;
         private readonly string? m_namespace;

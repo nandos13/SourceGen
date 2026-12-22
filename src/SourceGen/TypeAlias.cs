@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 
 namespace JakePerry.SourceGen
 {
-    public readonly struct TypeAlias
+    internal readonly struct TypeAlias
     {
         public string Name { get; }
 

@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace JakePerry.SourceGen
 {
-    public static class SourceGenUtil
+    internal static class SourceGenUtil
     {
         public static AttributeSyntax? FindNamedAttributeSyntax(
             SemanticModel semantics,

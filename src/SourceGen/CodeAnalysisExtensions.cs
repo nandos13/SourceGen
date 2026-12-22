@@ -3,7 +3,7 @@ using System;
 
 namespace JakePerry.SourceGen
 {
-    public static class CodeAnalysisExtensions
+    internal static class CodeAnalysisExtensions
     {
         public static ReadOnlySpan<char> AsSpan(this string str, TextSpan textSpan)
         {
