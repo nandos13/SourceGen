@@ -1,4 +1,6 @@
-﻿using Microsoft.CodeAnalysis.Text;
+﻿#nullable enable
+
+using Microsoft.CodeAnalysis.Text;
 using System;
 using System.Text;
 

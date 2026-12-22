@@ -1,4 +1,6 @@
-﻿using Microsoft.CodeAnalysis;
+﻿#nullable enable
+
+using Microsoft.CodeAnalysis;
 using System;
 using System.Text;
 
@@ -97,7 +99,7 @@ namespace JakePerry.SourceGen
                 && StringComparer.Ordinal.Equals(Name, other.Name);
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return obj is TypeFullName other && this.Equals(other);
         }

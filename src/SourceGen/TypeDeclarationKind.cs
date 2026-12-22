@@ -1,3 +1,5 @@
+#nullable enable
+
 using Microsoft.CodeAnalysis;
 using System;
 
@@ -74,7 +76,7 @@ namespace JakePerry.SourceGen
         public readonly bool Equals(TypeDeclarationKind other)
             => m_kind == other.m_kind && m_isRecord == other.m_isRecord;
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
             => obj is TypeDeclarationKind other && this.Equals(other);
 
         public override int GetHashCode()
