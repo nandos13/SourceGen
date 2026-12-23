@@ -33,10 +33,20 @@ namespace JakePerry.SourceGen.Tests
                     private class Secret { }
                 }
 
+                public class Outer<TOuter>
+                {
+                    public class Inner<TInner> { }
+                    public class Plain { }
+                }
+
+                public class NotGeneric { }
+
                 [Attr("x")]
                 public partial class Foo<T>
                 {
                     public class Nested { }
+
+                    public void Method() { }
                 }
             }
             """;
@@ -44,6 +54,7 @@ namespace JakePerry.SourceGen.Tests
         private SemanticModel m_model = null!;
         private int m_body;
         private int m_attribute;
+        private int m_methodBody;
 
         [OneTimeSetUp]
         public void OneTimeSetUp()
@@ -58,6 +69,7 @@ namespace JakePerry.SourceGen.Tests
             m_model = compilation.GetSemanticModel(tree);
             m_body = foo.OpenBraceToken.Span.End;
             m_attribute = foo.AttributeLists[0].Attributes[0].SpanStart;
+            m_methodBody = foo.Members.OfType<MethodDeclarationSyntax>().Single().Body!.SpanStart;
         }
 
         private ITypeSymbol? Bind(
@@ -90,22 +102,55 @@ namespace JakePerry.SourceGen.Tests
             Assert.That(error.Candidates, Is.Empty);
         }
 
-        [TestCase("List<>")]
-        [TestCase("Dictionary<,>")]
-        public void BindTypeName_OpenGenericBindsToAUsableType(string typeName)
+        [TestCase("List<>", "System.Collections.Generic.List<>")]
+        [TestCase("Dictionary<,>", "System.Collections.Generic.Dictionary<,>")]
+        [TestCase("System.Collections.Generic.List<>", "System.Collections.Generic.List<>")]
+        [TestCase("global::System.Collections.Generic.List<>", "System.Collections.Generic.List<>")]
+        [TestCase("Dictionary<,>.Enumerator", "System.Collections.Generic.Dictionary<,>.Enumerator")]
+        [TestCase("Outer<>.Inner<>", "Ns.Outer<>.Inner<>")]
+        [TestCase("Outer<>.Plain", "Ns.Outer<>.Plain")]
+        public void BindTypeName_OpenGenericBindsToTheUnboundType(string typeName, string expected)
         {
-            // Outside 'typeof', Roslyn recovers from 'List<>' by constructing 'List<T>' with error types
-            // as its type arguments. Either the generic definition or the unbound generic type would do.
-            ITypeSymbol? type = Bind(typeName, out _, out TypeNameError error);
+            // Roslyn's own result for 'List<>' depends on the position, so check each one.
+            foreach (int position in new[] { m_body, m_methodBody, m_attribute })
+            {
+                ITypeSymbol? type = SourceGenUtil.BindTypeName(m_model, position, typeName, out _, out TypeNameError error);
+                INamedTypeSymbol? named = type as INamedTypeSymbol;
 
-            Assert.That(error.ErrorKind, Is.EqualTo(ErrorKind.None));
-            Assert.That(type, Is.InstanceOf<INamedTypeSymbol>());
+                Assert.That(error.ErrorKind, Is.EqualTo(ErrorKind.None), $"Position {position}");
+                Assert.That(named?.ToDisplayString(), Is.EqualTo(expected), $"Position {position}");
+                Assert.That(named?.IsUnboundGenericType, Is.True, $"Position {position}");
+            }
+        }
 
-            INamedTypeSymbol named = (INamedTypeSymbol)type!;
-            bool isDefinition = SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition);
+        [Test]
+        public void BindTypeName_UnboundTypesDefinitionIsTheGenericType()
+        {
+            INamedTypeSymbol? type = Bind("List<>", out _, out _) as INamedTypeSymbol;
 
-            Assert.That(isDefinition || named.IsUnboundGenericType, Is.True,
-                $"Type arguments: {string.Join(", ", named.TypeArguments.Select(arg => arg.TypeKind))}");
+            Assert.That(type?.OriginalDefinition.ToDisplayString(), Is.EqualTo("System.Collections.Generic.List<T>"));
+            Assert.That(type?.OriginalDefinition.IsUnboundGenericType, Is.False);
+            Assert.That(type?.OriginalDefinition.GetMembers(), Is.Not.Empty);
+        }
+
+        [TestCase("List<List<>>", 5, 6)]
+        [TestCase("List<>[]", 0, 6)]
+        [TestCase("List<>?", 0, 6)]
+        [TestCase("(List<>, int)", 1, 6)]
+        [TestCase("Outer<int>.Inner<>", 11, 7)]
+        [TestCase("Outer<>.Inner<int>", 0, 7)]
+        [TestCase("ref List<>", 4, 6)]
+        public void BindTypeName_OpenGenericOutsideTypeofFormIsInvalid(string typeName, int start, int length)
+        {
+            // Invalid C# is invalid syntax whatever the flags.
+            foreach (TypeNameBindFlags flags in new[] { TypeNameBindFlags.All, TypeNameBindFlags.None })
+            {
+                ITypeSymbol? type = Bind(typeName, out _, out TypeNameError error, flags);
+
+                Assert.That(type, Is.Null, $"Flags {flags}");
+                Assert.That(error.ErrorKind, Is.EqualTo(ErrorKind.InvalidSyntax), $"Flags {flags}");
+                Assert.That(error.Span, Is.EqualTo(new TextSpan(start, length)), $"Flags {flags}");
+            }
         }
 
         [Test]
@@ -131,6 +176,7 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("Nope[]", ErrorKind.NotFound, 0, 4)]
         [TestCase("List", ErrorKind.WrongArity, 0, 4)]
         [TestCase("List<int, int>", ErrorKind.WrongArity, 0, 14)]
+        [TestCase("NotGeneric<>", ErrorKind.WrongArity, 0, 12)]
         [TestCase("Dup", ErrorKind.Ambiguous, 0, 3)]
         [TestCase("Hidden.Secret", ErrorKind.Inaccessible, 0, 13)]
         [TestCase("List<int", ErrorKind.InvalidSyntax, 0, 8)]
@@ -250,10 +296,12 @@ namespace JakePerry.SourceGen.Tests
         {
             ITypeSymbol? pointer = Bind("int*", out _, out _, TypeNameBindFlags.BindPointerTypes);
             ITypeSymbol? openGeneric = Bind("List<>", out _, out TypeNameError error, TypeNameBindFlags.BindPointerTypes);
+            ITypeSymbol? allowedOpenGeneric = Bind("List<>", out _, out _, TypeNameBindFlags.BindOpenGenericTypes);
 
             Assert.That(pointer?.ToDisplayString(), Is.EqualTo("int*"));
             Assert.That(openGeneric, Is.Null);
             Assert.That(error.ErrorKind, Is.EqualTo(ErrorKind.Disallowed));
+            Assert.That(allowedOpenGeneric?.ToDisplayString(), Is.EqualTo("System.Collections.Generic.List<>"));
         }
 
         [TestCase("int", "int")]
