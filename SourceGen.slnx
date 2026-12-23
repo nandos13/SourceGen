@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SourceGen/SourceGen.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SourceGen.Tests/SourceGen.Tests.csproj" />
+  </Folder>
 </Solution>
