@@ -4,3 +4,6 @@ indent_size = 4
 insert_final_newline = true
 dotnet_sort_system_directives_first = false
 dotnet_diagnostic.IDE0060.severity = error
+
+[src/SourceGen/*.cs]
+generated_code = false
