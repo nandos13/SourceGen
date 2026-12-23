@@ -93,6 +93,13 @@ namespace JakePerry.SourceGen
                     return null;
                 }
 
+            // Check for invalid open generics (eg. 'List<List<>>') and treat them as invalid syntax.
+            if (!CheckOpenGeneric(typeSyntax, out bool isOpenGeneric, out SyntaxNode? openNameNode))
+            {
+                error = new(TypeNameError.Kind.InvalidSyntax, openNameNode!.Span);
+                return null;
+            }
+
             // See method docs above
             if (bindFlags != TypeNameBindFlags.All &&
                 !CheckBindFlags(typeSyntax, bindFlags, out SyntaxNode? disallowedNode))
@@ -172,6 +179,15 @@ namespace JakePerry.SourceGen
                 return null;
             }
 
+            // Outside of a 'typeof()', Roslyn binds 'List<>' to a 'List<T>'.
+            // Depending on the position, it is either the generic definition, or
+            // contains error types for its type args.
+            // This check ensures we return the unbound generic type instead ('List<>').
+            if (isOpenGeneric && type is INamedTypeSymbol named)
+            {
+                type = named.OriginalDefinition.ConstructUnboundGenericType();
+            }
+
             // The GetTypeInfo call above drops the '?' on a nullable-annotated reference
             // type (eg. "string?"). This check fixes it so it's not silently dropped.
             if (typeSyntax is NullableTypeSyntax &&
@@ -183,6 +199,38 @@ namespace JakePerry.SourceGen
             refKind = boundRefKind;
             error = default;
             return type;
+
+            // See open generic check above
+            static bool CheckOpenGeneric(TypeSyntax syntax, out bool isOpen, out SyntaxNode? n)
+            {
+                SyntaxNode? openName = null;
+                bool hasTypeArgs = false;
+
+                foreach (SyntaxNode node in syntax.DescendantNodes())
+                {
+                    if (node is not TypeArgumentListSyntax list) continue;
+
+                    // A list with only some args omitted (eg. 'Dictionary<int,>') is a syntax error
+                    // which will have been caught before this method call. As such, the list is either all
+                    // omitted or all present at this point, so we just need to check the first one.
+                    if (list.Arguments[0] is OmittedTypeArgumentSyntax)
+                    {
+                        openName ??= list.Parent;
+                    }
+                    else
+                    {
+                        hasTypeArgs = true;
+                    }
+                }
+
+                n = null;
+                if ((isOpen = openName is not null) && (hasTypeArgs || syntax is not NameSyntax))
+                {
+                    n = openName;
+                }
+
+                return n is null;
+            }
 
             // See method docs above
             static bool CheckBindFlags(TypeSyntax syntax, TypeNameBindFlags flags, out SyntaxNode? n)
