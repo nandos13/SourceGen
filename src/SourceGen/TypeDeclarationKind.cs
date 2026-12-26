@@ -6,8 +6,6 @@ using System;
 
 namespace JakePerry.SourceGen
 {
-    // TODO: Improve documentation
-
     /// <summary>
     /// Describes a type declaration that a generator can emit a body for.
     /// <para/>
@@ -29,6 +27,10 @@ namespace JakePerry.SourceGen
         private readonly byte m_kind;
         private readonly bool m_isRecord;
 
+        /// <summary>
+        /// Returns the type kind: <c>class</c>, <c>struct</c>, <c>interface</c>,
+        /// or <c>unknown</c> if the instance represents none.
+        /// </summary>
         public readonly TypeKind Kind => m_kind switch
         {
             _Class => TypeKind.Class,
@@ -37,8 +39,15 @@ namespace JakePerry.SourceGen
             _ => TypeKind.Unknown
         };
 
+        /// <summary>
+        /// Returns <see langword="true"/> if the type is a record type:
+        /// <c>record</c> or <c>record struct</c>; Otherwise, returns <see langword="false"/>.
+        /// </summary>
         public readonly bool IsRecordType => m_isRecord;
 
+        /// <summary>
+        /// Indicates whether the type kind is known.
+        /// </summary>
         public readonly bool IsKnown => m_kind != _Unknown;
 
         /// <summary>
@@ -52,16 +61,34 @@ namespace JakePerry.SourceGen
             _ => string.Empty
         };
 
+        /// <summary>
+        /// Returns an unknown <see cref="TypeDeclarationKind"/> (ie. the default struct instance).
+        /// </summary>
         public static TypeDeclarationKind Unknown => new(_Unknown, false);
 
+        /// <summary>
+        /// Returns a <see cref="TypeDeclarationKind"/> representation for a <c>class</c> type.
+        /// </summary>
         public static TypeDeclarationKind Class => new(_Class, false);
 
+        /// <summary>
+        /// Returns a <see cref="TypeDeclarationKind"/> representation for a <c>struct</c> type.
+        /// </summary>
         public static TypeDeclarationKind Struct => new(_Struct, false);
 
+        /// <summary>
+        /// Returns a <see cref="TypeDeclarationKind"/> representation for a <c>record</c> type.
+        /// </summary>
         public static TypeDeclarationKind Record => new(_Class, true);
 
+        /// <summary>
+        /// Returns a <see cref="TypeDeclarationKind"/> representation for a <c>record struct</c> type.
+        /// </summary>
         public static TypeDeclarationKind RecordStruct => new(_Struct, true);
 
+        /// <summary>
+        /// Returns a <see cref="TypeDeclarationKind"/> representation for an <c>interface</c> type.
+        /// </summary>
         public static TypeDeclarationKind Interface => new(_Interface, false);
 
         private TypeDeclarationKind(int kind, bool isRecord)
@@ -85,6 +112,11 @@ namespace JakePerry.SourceGen
         public static bool operator !=(TypeDeclarationKind left, TypeDeclarationKind right)
             => !(left == right);
 
+        /// <summary>
+        /// Get the <see cref="TypeDeclarationKind"/> for the given <paramref name="type"/> symbol,
+        /// or <see cref="Unknown"/> if <paramref name="type"/><see langword="null"/> or not of
+        /// one of the supported types.
+        /// </summary>
         public static TypeDeclarationKind GetTypeDeclarationKind(INamedTypeSymbol? type)
         {
             if (type is null) return Unknown;
@@ -98,6 +130,16 @@ namespace JakePerry.SourceGen
             };
         }
 
+        /// <summary>
+        /// Returns <see langword="true"/> if the <paramref name="type"/> symbol's kind can
+        /// be expressed as a <see cref="TypeDeclarationKind"/>.
+        /// If <paramref name="type"/><see langword="null"/> or not of one of the supported types,
+        /// returns <see langword="false"/>.
+        /// </summary>
+        /// <param name="kind">
+        /// When this method returns <see langword="true"/>, contains the <see cref="TypeDeclarationKind"/>
+        /// representation of the <paramref name="type"/> symbol's kind.
+        /// </param>
         public static bool TryGetTypeDeclarationKind(INamedTypeSymbol? type, out TypeDeclarationKind kind)
         {
             kind = GetTypeDeclarationKind(type);
