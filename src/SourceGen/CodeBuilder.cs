@@ -30,10 +30,10 @@ namespace JakePerry.SourceGen
     /// A builder object, similar to <see cref="StringBuilder"/> which helps
     /// to build a code file to emit from a source generator.
     /// <para/>
-    /// Note: Some class methods return a disposable <see cref="Scope"/> object to help manage
-    /// code block (<c>{ }</c>) scopes, etc. in the emitted code. These scope objects should be
-    /// using with the <c>using</c> dispose pattern, or where available, at least have their corresponding
-    /// teardown method called in first-in-last-out order.
+    /// Note: Class methods prefixed with "Begin" return a disposable <see cref="Scope"/> object to
+    /// help manage code block (<c>{ }</c>) scopes, etc. in the emitted code. These scope objects
+    /// should be using with the <c>using</c> dispose pattern, or where available, at least have their
+    /// corresponding teardown method called in first-in-last-out order.
     /// </summary>
     internal sealed class CodeBuilder
     {
@@ -178,15 +178,19 @@ namespace JakePerry.SourceGen
         public string ToString(int startIndex, int length)
             => _sb.ToString(startIndex, length);
 
-        private static string? GetNamespaceString(INamedTypeSymbol typeSymbol)
+        private static string? GetNamespaceString(INamespaceSymbol? namespaceSymbol)
         {
-            INamespaceSymbol? namespaceSymbol = typeSymbol.ContainingNamespace;
             if (namespaceSymbol is { IsGlobalNamespace: false })
             {
                 return namespaceSymbol.ToDisplayString();
             }
 
             return null;
+        }
+
+        private static string? GetNamespaceString(INamedTypeSymbol typeSymbol)
+        {
+            return GetNamespaceString(typeSymbol.ContainingNamespace);
         }
 
         /// <summary>
@@ -478,27 +482,37 @@ namespace JakePerry.SourceGen
             return this;
         }
 
-        // TODO: Docs, specifically mention that this appends the entire chain.
-        // TODO: Maybe this should optionally handle appending the namespace.
-        // TODO: Maybe rename to something like 'DeclarePartialType' instead of using the
-        // 'Begin' prefix, then change Scope return to an out param + have a docs stub
-        // that all Scope methods can include stating the caller must dispose of it
-        // at the appropriate time. This way caller can't easily miss the scope assuming
-        // it returns void.
-        public Scope BeginPartialTypeDeclaration(INamedTypeSymbol? type)
+        /// <summary>
+        /// Append the type declaration for <paramref name="typeSymbol"/> and its entire chain
+        /// of containing symbols.
+        /// </summary>
+        /// <param name="typeSymbol">
+        /// The partial type symbol to emit a declaration for.
+        /// </param>
+        /// <param name="stopSymbol">
+        /// [Optional] Specify a containing symbol to stop emitting at. For example, if you have
+        /// already manually emitted the namespace into the builder, pass it as the stop symbol
+        /// and this method will not emit it again.
+        /// <para/>
+        /// This may be helpful if you are emitting multiple partial types into one document.
+        /// </param>
+        /// <returns></returns>
+        public Scope BeginPartialTypeDeclaration(
+            INamedTypeSymbol? typeSymbol,
+            INamespaceOrTypeSymbol? stopSymbol = null)
         {
             // For partial declarations, we don't need to specify the accessibility
             const Accessibility Access = Accessibility.NotApplicable;
             const bool Partial = true;
 
             // First, check that we can actually declare the type.
-            if (type is null || !Check(type))
+            if (typeSymbol is null || !Check(typeSymbol))
             {
                 return default;
             }
 
             int depth = 0;
-            Emit(this, type, ref depth);
+            Emit(this, typeSymbol, stopSymbol, ref depth);
 
             Action<CodeBuilder>? disposer = depth switch
             {
@@ -520,18 +534,47 @@ namespace JakePerry.SourceGen
                 return type is not { ContainingType: INamedTypeSymbol nestingType } || Check(nestingType);
             }
 
-            static void Emit(CodeBuilder self, INamedTypeSymbol? type, ref int depth)
+            static void Emit(
+                CodeBuilder self,
+                INamespaceOrTypeSymbol? symbol,
+                INamespaceOrTypeSymbol? stop,
+                ref int depth)
             {
-                if (type is null) return;
+                if (symbol is null) return;
+                if (SymbolEqualityComparer.Default.Equals(symbol, stop)) return;
 
-                Emit(self, type.ContainingType, ref depth);
+                if (symbol is INamespaceSymbol ns)
+                {
+                    string? nsString = GetNamespaceString(ns);
+                    if (nsString is not null)
+                    {
+                        self.BeginNamespaceBlockScope(nsString);
+                        ++depth;
+                    }
 
-                self.AppendIndent();
-                self.AppendSingleTypeDeclaration(Access, type.IsStatic, Partial, type);
-                self.AppendLine();
+                    // Stop at the namespace always, don't try to emit the containing namespaces
+                    // (eg. don't emit "System" before emitting "System.IO").
+                    return;
+                }
 
-                self.BeginBlockScope();
-                ++depth;
+                ISymbol? parent = symbol.ContainingSymbol;
+
+                Emit(self, parent as INamespaceOrTypeSymbol, stop, ref depth);
+
+                if (symbol is INamedTypeSymbol type)
+                {
+                    self.AppendSingleTypeDeclaration(Access, symbol.IsStatic, Partial, type);
+                    self.AppendLine();
+
+                    self.BeginBlockScope();
+                    ++depth;
+                }
+                else
+                {
+                    // Should not happen.
+                    self.AppendLine();
+                    self.AppendLine($"#error CodeBuilder.BeginPartialTypeDeclaration found unrecognized symbol of type {symbol.GetType()}");
+                }
             }
         }
 
