@@ -62,6 +62,13 @@ namespace JakePerry.SourceGen.Tests
             }
             """;
 
+        private const string NamespaceSource = """
+            namespace A.B.C { public class T { } }
+            namespace A.X { public class U { } }
+            namespace AB { public class V { } }
+            namespace System.Shared { public class W { } }
+            """;
+
         private static CSharpCompilation? s_arguments;
 
         private static AttributeData GetAttribute(Compilation compilation, string className)
@@ -107,6 +114,30 @@ namespace JakePerry.SourceGen.Tests
         public void IsValidIdentifier_ChecksEachCharacter(string name, bool expected)
         {
             Assert.That(SourceGenUtil.IsValidIdentifier(name), Is.EqualTo(expected));
+        }
+
+        // "" is the global namespace.
+        [TestCase("A.B.C", "A.B.C", true)]
+        [TestCase("A.B.C", "A.B", true)]
+        [TestCase("A.B.C", "A", true)]
+        [TestCase("A.B.C", "", true)]
+        [TestCase("", "", true)]
+        [TestCase("A.B", "A.B.C", false)]
+        [TestCase("A.B.C", "A.X", false)]
+        [TestCase("AB", "A", false)]
+        [TestCase("", "A", false)]
+        // 'System' is also declared in corlib, so the lookup gives the compilation's merged
+        // namespace, not the one 'System.Shared' is contained by. It's still the same namespace.
+        [TestCase("System.Shared", "System", true)]
+        public void IsNamespaceWithinOther_IsTrueForTheSameOrAnOuterNamespace(string ns, string other, bool expected)
+        {
+            CSharpCompilation compilation = TestCompilation.Compile(NamespaceSource);
+
+            bool within = SourceGenUtil.IsNamespaceWithinOther(
+                TestCompilation.GetNamespace(compilation, ns),
+                TestCompilation.GetNamespace(compilation, other));
+
+            Assert.That(within, Is.EqualTo(expected));
         }
 
         [TestCase("SeparateLists")]

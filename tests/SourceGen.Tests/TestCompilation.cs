@@ -53,5 +53,28 @@ namespace JakePerry.SourceGen.Tests
             Assert.That(type, Is.Not.Null, metadataName);
             return type!;
         }
+
+        /// <summary>
+        /// Finds a namespace by its dotted name, walking down from the compilation's global
+        /// namespace. An empty name gives the global namespace.
+        /// <para/>
+        /// A namespace that's also declared in a referenced assembly (eg. <c>System</c>) comes back
+        /// as the compilation's merged symbol. That isn't the symbol a source type's
+        /// <c>ContainingNamespace</c> chain gives, and they don't compare equal.
+        /// </summary>
+        public static INamespaceSymbol GetNamespace(Compilation compilation, string name)
+        {
+            INamespaceSymbol ns = compilation.GlobalNamespace;
+            if (name.Length == 0) return ns;
+
+            foreach (string part in name.Split('.'))
+            {
+                INamespaceSymbol? member = ns.GetNamespaceMembers().SingleOrDefault(m => m.Name == part);
+                Assert.That(member, Is.Not.Null, name);
+                ns = member!;
+            }
+
+            return ns;
+        }
     }
 }
