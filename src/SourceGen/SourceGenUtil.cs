@@ -315,7 +315,7 @@ namespace JakePerry.SourceGen
             if (other.IsGlobalNamespace) return true;
 
             for (; ns is { IsGlobalNamespace: false }; ns = ns.ContainingNamespace)
-                if (SymbolEqualityComparer.Default.Equals(ns, other))
+                if (NamespaceEqualityComparer.Instance.Equals(ns, other))
                 {
                     return true;
                 }

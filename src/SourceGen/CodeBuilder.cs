@@ -515,9 +515,6 @@ namespace JakePerry.SourceGen
 
             if (SymbolEqualityComparer.Default.Equals(typeSymbol, stopSymbol))
             {
-                // TODO: Figure out best practices for throwing in source generators.
-                //       The condition above returns default but might make more sense to throw.
-                //       Only thing is source generators suck to debug if they throw...
                 throw new ArgumentException(
                     "Type symbol was also passed as the stop symbol", nameof(stopSymbol));
             }
@@ -562,6 +559,8 @@ namespace JakePerry.SourceGen
 
                 if (symbol is INamespaceSymbol ns)
                 {
+                    if (NamespaceEqualityComparer.Instance.Equals(ns, stop as INamespaceSymbol)) return;
+
                     string? nsString = GetNamespaceString(ns);
                     if (nsString is not null)
                     {
