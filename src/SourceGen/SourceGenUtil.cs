@@ -302,6 +302,28 @@ namespace JakePerry.SourceGen
         }
 
         /// <summary>
+        /// Checks if namespace <paramref name="ns"/> is contained within another namespace
+        /// <paramref name="other"/>.
+        /// <para/>
+        /// If <paramref name="other"/> is the global namespace, or if <paramref name="ns"/> and
+        /// <paramref name="other"/> are equal, returns <see langword="true"/>.
+        /// </summary>
+        public static bool IsNamespaceWithinOther(INamespaceSymbol ns, INamespaceSymbol other)
+        {
+            if (ns is null || other is null) return false;
+
+            if (other.IsGlobalNamespace) return true;
+
+            for (; ns is { IsGlobalNamespace: false }; ns = ns.ContainingNamespace)
+                if (SymbolEqualityComparer.Default.Equals(ns, other))
+                {
+                    return true;
+                }
+
+            return false;
+        }
+
+        /// <summary>
         /// Check if <paramref name="type"/> is the <see cref="System.Void"/> keyword type.
         /// </summary>
         public static bool IsVoidType(TypeSyntax type)

@@ -32,7 +32,7 @@ namespace JakePerry.SourceGen
     /// <para/>
     /// Note: Class methods prefixed with "Begin" return a disposable <see cref="Scope"/> object to
     /// help manage code block (<c>{ }</c>) scopes, etc. in the emitted code. These scope objects
-    /// should be using with the <c>using</c> dispose pattern, or where available, at least have their
+    /// should be used with the <c>using</c> dispose pattern, or where available, at least have their
     /// corresponding teardown method called in first-in-last-out order.
     /// </summary>
     internal sealed class CodeBuilder
@@ -483,8 +483,8 @@ namespace JakePerry.SourceGen
         }
 
         /// <summary>
-        /// Append the type declaration for <paramref name="typeSymbol"/> and its entire chain
-        /// of containing symbols.
+        /// Appends the type declaration for <paramref name="typeSymbol"/> and its entire chain
+        /// of containing symbols, including the namespace.
         /// </summary>
         /// <param name="typeSymbol">
         /// The partial type symbol to emit a declaration for.
@@ -496,7 +496,9 @@ namespace JakePerry.SourceGen
         /// <para/>
         /// This may be helpful if you are emitting multiple partial types into one document.
         /// </param>
-        /// <returns></returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown if <paramref name="stopSymbol"/> is equal to <paramref name="typeSymbol"/>.
+        /// </exception>
         public Scope BeginPartialTypeDeclaration(
             INamedTypeSymbol? typeSymbol,
             INamespaceOrTypeSymbol? stopSymbol = null)
@@ -509,6 +511,21 @@ namespace JakePerry.SourceGen
             if (typeSymbol is null || !Check(typeSymbol))
             {
                 return default;
+            }
+
+            if (SymbolEqualityComparer.Default.Equals(typeSymbol, stopSymbol))
+            {
+                // TODO: Figure out best practices for throwing in source generators.
+                //       The condition above returns default but might make more sense to throw.
+                //       Only thing is source generators suck to debug if they throw...
+                throw new ArgumentException(
+                    "Type symbol was also passed as the stop symbol", nameof(stopSymbol));
+            }
+
+            // If stop symbol is the global namespace, just null it out
+            if (stopSymbol is INamespaceSymbol { IsGlobalNamespace: true })
+            {
+                stopSymbol = null;
             }
 
             int depth = 0;
@@ -548,6 +565,17 @@ namespace JakePerry.SourceGen
                     string? nsString = GetNamespaceString(ns);
                     if (nsString is not null)
                     {
+                        // If the emitted namespace is within the stop namespace, only write
+                        // the inner portion, eg.
+                        // ns: "System.IO" | stopNs:  "System"
+                        // only emit: "IO"
+                        if (stop is INamespaceSymbol stopNs && IsNamespaceWithinOther(ns, stopNs))
+                        {
+                            string stopNsString = stopNs.ToDisplayString();
+                            nsString = nsString.Substring(stopNsString.Length + 1);
+                        }
+
+                        self.AppendIndent();
                         self.BeginNamespaceBlockScope(nsString);
                         ++depth;
                     }
@@ -563,6 +591,7 @@ namespace JakePerry.SourceGen
 
                 if (symbol is INamedTypeSymbol type)
                 {
+                    self.AppendIndent();
                     self.AppendSingleTypeDeclaration(Access, symbol.IsStatic, Partial, type);
                     self.AppendLine();
 
