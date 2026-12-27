@@ -21,7 +21,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # Builds the library & tests (netstandard2.0, C# 9).
+      # Builds the library (netstandard2.0, C# 9), and the tests.
       - name: Build
         run: dotnet build -c Release
 
