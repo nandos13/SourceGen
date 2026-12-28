@@ -20,6 +20,17 @@
     <PackageTags>roslyn;sourcegen;codegen;generator;unity;package</PackageTags>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Update="**/*.cs" Pack="true" BuildAction="Compile"
+             PackagePath="contentFiles/cs/any/SourceGen/" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
