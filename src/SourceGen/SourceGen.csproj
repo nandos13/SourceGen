@@ -11,13 +11,13 @@
     <Version>0.1.0</Version>
     <Authors>Jake Perry</Authors>
     <Copyright>Copyright (c) 2026 Jake Perry</Copyright>
-    <Description>A library containing helpers for writing C# source generators with Roslyn. Includes helpers for code emission, type-name binding, attribute arguments and more.</Description>
+    <Description>A library containing helpers for writing C# source generators with Roslyn. Includes helpers for code emission, type-name binding, attribute arguments and more. Ships as source, compiled into your generator as internal types.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/nandos13/SourceGen</PackageProjectUrl>
     <RepositoryUrl>https://github.com/nandos13/SourceGen</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>roslyn;sourcegen;codegen;generator;unity;package</PackageTags>
+    <PackageTags>roslyn;sourcegen;codegen;generator;unity;source-generator;source-only</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup>
