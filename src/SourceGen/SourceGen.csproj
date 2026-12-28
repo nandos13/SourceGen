@@ -6,6 +6,24 @@
     <RootNamespace>JakePerry.SourceGen</RootNamespace>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <PackageId>JakePerry.SourceGen</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Jake Perry</Authors>
+    <Copyright>Copyright (c) 2026 Jake Perry</Copyright>
+    <Description>A library containing helpers for writing C# source generators with Roslyn. Includes helpers for code emission, type-name binding, attribute arguments and more.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/nandos13/SourceGen</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nandos13/SourceGen</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>roslyn;sourcegen;codegen;generator;unity;package</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
   </ItemGroup>
