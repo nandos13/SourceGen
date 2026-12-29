@@ -55,11 +55,11 @@ void AddGeneratedMembers(
             // 'AppendIdentifier' appends the property name. If the value is a
             // C# keyword (eg. "class"), it appends the '@' verbatim char first.
             .AppendIdentifier(propertyName)
-            .AppendLine(" => ")
+            .Append(" => ")
             // 'AppendStringLiteral' appends a literal string value, including quote chars ("").
             // It handles escaping for specials chars like '\n', '\t', etc.
             .AppendStringLiteral(propertyValue.AsSpan())
-            .AppendLine(';');
+            .AppendLine(";");
     }
 
     string hint = new TypeFullName(type).ToString() + ".g.cs";
