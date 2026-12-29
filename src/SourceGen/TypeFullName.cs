@@ -62,6 +62,7 @@ namespace JakePerry.SourceGen
 
         public TypeFullName(INamedTypeSymbol symbol)
         {
+            // TODO: This might allocate even when it doesn't need to in some cases
             StringBuilder? sb = null;
             string? @namespace = JoinNamespace(ref sb, symbol.ContainingNamespace)?.ToString();
 
