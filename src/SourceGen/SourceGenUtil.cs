@@ -51,19 +51,19 @@ namespace JakePerry.SourceGen
         }
 
         /// <summary>
-        /// Finds the syntax node for the first attribute in <paramref name="typeSyntax"/>'s
+        /// Finds the syntax node for the first attribute in <paramref name="memberSyntax"/>'s
         /// attribute lists matching the given <paramref name="name"/>.
         /// </summary>
-        /// <param name="typeSyntax">
-        /// The type declaration syntax node to search for attributes.
+        /// <param name="memberSyntax">
+        /// The member declaration syntax node to search for attributes.
         /// </param>
         /// <inheritdoc cref="FindNamedAttributeSyntax(SemanticModel, SyntaxList{AttributeListSyntax}, TypeFullName)"/>
         public static AttributeSyntax? FindNamedAttributeSyntax(
             SemanticModel semantics,
-            TypeDeclarationSyntax typeSyntax,
+            MemberDeclarationSyntax memberSyntax,
             TypeFullName name)
         {
-            return FindNamedAttributeSyntax(semantics, typeSyntax.AttributeLists, name);
+            return FindNamedAttributeSyntax(semantics, memberSyntax.AttributeLists, name);
         }
 
         /// <summary>
