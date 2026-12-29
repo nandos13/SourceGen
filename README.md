@@ -20,7 +20,7 @@ You can paste this into your `.csproj` file:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" />
+  <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -95,51 +95,6 @@ ITypeSymbol? parsedType = SourceGenUtil.BindTypeName(
 Console.Write(
     parsedType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
     // prints global::System.Collections.Generic.List<int>
-```
-</details>
-
-- `FindNamedAttributeSyntax`: Find the syntax node for an attribute by name on a given type syntax node.
-<details><summary>(FindNamedAttributeSyntax) Code example</summary>
-
-```csharp
-const string AttributeNamespace = "MyNamespace";
-const string AttributeTypeName = "MyAttribute";
-
-public void Initialize(IncrementalGeneratorInitializationContext context)
-{
-    // Finds types decorated with the [MyNamespace.MyAttribute] attribute
-    // and gets a sequence of (AttributeSyntax, TypeDeclarationSyntax) pairs
-    // for the generator to work with.
-    IncrementalValuesProvider<Pair> t =
-        context.SyntaxProvider
-        .CreateSyntaxProvider(
-            predicate: static (s, _) => CheckSyntaxNode(s),
-            transform: static (c, _) => GetSemanticTarget(c))
-        .Where(static a => a.Attribute is not null);
-}
-
-static bool CheckSyntaxNode(SyntaxNode s)
-{
-    return s is (ClassDeclarationSyntax or RecordDeclarationSyntax)
-        and TypeDeclarationSyntax { AttributeLists: { Count: > 0 } };
-}
-
-static Pair GetSemanticTarget(GeneratorSyntaxContext context)
-{
-    if (context.Node is not TypeDeclarationSyntax t) return default;
-
-    TypeFullName name = new(AttributeNamespace, AttributeTypeName);
-    AttributeSyntax? attr = SourceGenUtil.FindNamedAttributeSyntax(
-        context.SemanticModel, t, name);
-
-    return new() { Attribute = attr, Type = t };
-}
-
-private struct Pair
-{
-    public AttributeSyntax? Attribute { get; set; }
-    public TypeDeclarationSyntax? Type { get; set; }
-}
 ```
 </details>
 
