@@ -12,6 +12,23 @@ namespace JakePerry.SourceGen
 {
     internal static class SourceGenUtil
     {
+        /// <summary>
+        /// Finds the syntax node for the first attribute in <paramref name="attributeLists"/>
+        /// matching the given <paramref name="name"/>.
+        /// </summary>
+        /// <param name="semantics">
+        /// The semantic model used to get a symbol from an attribute syntax node.
+        /// </param>
+        /// <param name="attributeLists">
+        /// A list of attribute lists to search.
+        /// </param>
+        /// <param name="name">
+        /// The full name of the attribute type to match.
+        /// </param>
+        /// <returns>
+        /// The <see cref="AttributeSyntax"/> node matching <paramref name="name"/> by name,
+        /// if one was found; Otherwise, <see langword="null"/>.
+        /// </returns>
         public static AttributeSyntax? FindNamedAttributeSyntax(
             SemanticModel semantics,
             SyntaxList<AttributeListSyntax> attributeLists,
@@ -31,6 +48,22 @@ namespace JakePerry.SourceGen
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Finds the syntax node for the first attribute in <paramref name="typeSyntax"/>'s
+        /// attribute lists matching the given <paramref name="name"/>.
+        /// </summary>
+        /// <param name="typeSyntax">
+        /// The type declaration syntax node to search for attributes.
+        /// </param>
+        /// <inheritdoc cref="FindNamedAttributeSyntax(SemanticModel, SyntaxList{AttributeListSyntax}, TypeFullName)"/>
+        public static AttributeSyntax? FindNamedAttributeSyntax(
+            SemanticModel semantics,
+            TypeDeclarationSyntax typeSyntax,
+            TypeFullName name)
+        {
+            return FindNamedAttributeSyntax(semantics, typeSyntax.AttributeLists, name);
         }
 
         /// <summary>
@@ -286,6 +319,11 @@ namespace JakePerry.SourceGen
             return BindTypeName(semantics, position, typeName, out _, out error, bindFlags);
         }
 
+        /// <summary>
+        /// Gets the <paramref name="accessibility"/> value as a valid C# string which can be
+        /// emitted into generated code, eg.
+        /// <see cref="Accessibility.ProtectedAndInternal"/> => "private protected".
+        /// </summary>
         public static string? GetAccessibilityString(Accessibility accessibility)
         {
             return accessibility switch
@@ -360,6 +398,9 @@ namespace JakePerry.SourceGen
 
             return true;
         }
+
+        /// <inheritdoc cref="IsValidIdentifier(ReadOnlySpan{char})"/>
+        public static bool IsValidIdentifier(string name) => IsValidIdentifier(name.AsSpan());
 
         private static AttributeSyntax? GetAttributeSyntax(
             AttributeData attribute,
