@@ -62,35 +62,56 @@ namespace JakePerry.SourceGen
 
         public TypeFullName(INamedTypeSymbol symbol)
         {
-            // TODO: This might allocate even when it doesn't need to in some cases
             StringBuilder? sb = null;
-            string? @namespace = JoinNamespace(ref sb, symbol.ContainingNamespace)?.ToString();
+            string? @namespace = JoinNamespace(ref sb, symbol.ContainingNamespace);
 
             sb?.Clear();
-            string? containingTypes = JoinContainingTypes(ref sb, symbol.ContainingType)?.ToString();
+            string? containingTypes = JoinContainingTypes(ref sb, symbol.ContainingType);
 
             this = new(@namespace, containingTypes, symbol.MetadataName);
 
-            static StringBuilder? JoinNamespace(ref StringBuilder? sb, INamespaceSymbol? n)
+            static string? JoinNamespace(ref StringBuilder? sb, INamespaceSymbol? n)
             {
-                if (n?.IsGlobalNamespace ?? true) return sb;
+                if (n is not { IsGlobalNamespace: false }) return null;
 
-                INamespaceSymbol? parent = n.ContainingNamespace;
-                if (parent is { IsGlobalNamespace: false }) JoinNamespace(ref sb, parent)!.Append('.');
+                if (n.ContainingNamespace is not { IsGlobalNamespace: false })
+                {
+                    return n.MetadataName;
+                }
 
-                sb ??= new();
-                return sb.Append(n.MetadataName);
+                Chain(ref sb, n);
+                return sb?.ToString();
+
+                static StringBuilder? Chain(ref StringBuilder? sb, INamespaceSymbol n)
+                {
+                    INamespaceSymbol? parent = n.ContainingNamespace;
+                    if (parent is { IsGlobalNamespace: false }) Chain(ref sb, parent)!.Append('.');
+
+                    sb ??= new();
+                    return sb.Append(n.MetadataName);
+                }
             }
 
-            static StringBuilder? JoinContainingTypes(ref StringBuilder? sb, INamedTypeSymbol? t)
+            static string? JoinContainingTypes(ref StringBuilder? sb, INamedTypeSymbol? t)
             {
-                if (t is null) return sb;
+                if (t is null) return null;
 
-                INamedTypeSymbol? outer = t.ContainingType;
-                if (outer is not null) JoinContainingTypes(ref sb, outer)!.Append('+');
+                if (t.ContainingType is null)
+                {
+                    return t.MetadataName;
+                }
 
-                sb ??= new();
-                return sb.Append(t.MetadataName);
+                Chain(ref sb, t);
+                return sb?.ToString();
+
+                static StringBuilder? Chain(ref StringBuilder? sb, INamedTypeSymbol t)
+                {
+                    INamedTypeSymbol? outer = t.ContainingType;
+                    if (outer is not null) Chain(ref sb, outer)!.Append('+');
+
+                    sb ??= new();
+                    return sb.Append(t.MetadataName);
+                }
             }
         }
 
