@@ -8,7 +8,7 @@ using System.Collections.Immutable;
 namespace JakePerry.SourceGen
 {
     /// <summary>
-    /// Describes why <see cref="SourceGenUtil.BindTypeName"/> could not bind a type name.
+    /// Describes why <c>SourceGenUtil.BindTypeName</c> could not bind a type name.
     /// </summary>
     internal readonly struct TypeNameError
     {

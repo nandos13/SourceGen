@@ -7,7 +7,7 @@ using System;
 namespace JakePerry.SourceGen
 {
     /// <summary>
-    /// Flags used by <see cref="SourceGenUtil.BindTypeName"/>.
+    /// Flags used by <c>SourceGenUtil.BindTypeName</c>.
     /// </summary>
     [Flags]
     internal enum TypeNameBindFlags

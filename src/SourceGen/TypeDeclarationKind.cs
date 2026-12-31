@@ -114,7 +114,7 @@ namespace JakePerry.SourceGen
 
         /// <summary>
         /// Get the <see cref="TypeDeclarationKind"/> for the given <paramref name="type"/> symbol,
-        /// or <see cref="Unknown"/> if <paramref name="type"/><see langword="null"/> or not of
+        /// or <see cref="Unknown"/> if <paramref name="type"/> is <see langword="null"/> or not of
         /// one of the supported types.
         /// </summary>
         public static TypeDeclarationKind GetTypeDeclarationKind(INamedTypeSymbol? type)
@@ -133,9 +133,12 @@ namespace JakePerry.SourceGen
         /// <summary>
         /// Returns <see langword="true"/> if the <paramref name="type"/> symbol's kind can
         /// be expressed as a <see cref="TypeDeclarationKind"/>.
-        /// If <paramref name="type"/><see langword="null"/> or not of one of the supported types,
+        /// If <paramref name="type"/> is <see langword="null"/> or not of one of the supported types,
         /// returns <see langword="false"/>.
         /// </summary>
+        /// <param name="type">
+        /// The type symbol to express as a <see cref="TypeDeclarationKind"/>.
+        /// </param>
         /// <param name="kind">
         /// When this method returns <see langword="true"/>, contains the <see cref="TypeDeclarationKind"/>
         /// representation of the <paramref name="type"/> symbol's kind.

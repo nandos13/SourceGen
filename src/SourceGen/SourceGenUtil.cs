@@ -54,9 +54,6 @@ namespace JakePerry.SourceGen
         /// Finds the syntax node for the first attribute in <paramref name="memberSyntax"/>'s
         /// attribute lists matching the given <paramref name="name"/>.
         /// </summary>
-        /// <param name="memberSyntax">
-        /// The member declaration syntax node to search for attributes.
-        /// </param>
         /// <inheritdoc cref="FindNamedAttributeSyntax(SemanticModel, SyntaxList{AttributeListSyntax}, TypeFullName)"/>
         public static AttributeSyntax? FindNamedAttributeSyntax(
             SemanticModel semantics,
@@ -71,6 +68,12 @@ namespace JakePerry.SourceGen
         /// of <paramref name="semantics"/>.
         /// Using statements, generic type parameters, nested types, etc. in scope at that position apply.
         /// </summary>
+        /// <param name="semantics">
+        /// The semantic model to use.
+        /// </param>
+        /// <param name="position">
+        /// The position inside the syntax tree used to bind the type.
+        /// </param>
         /// <param name="typeName">
         /// The C# type name, as a string.
         /// </param>
@@ -413,6 +416,12 @@ namespace JakePerry.SourceGen
         /// Get the value passed to the attribute's constructor.
         /// Supports arguments written by name, ie. <c>[MyAttribute(arg: 0)]</c>.
         /// </summary>
+        /// <param name="attribute">
+        /// The attribute data containing the constructor to search.
+        /// </param>
+        /// <param name="parameter">
+        /// The target constructor parameter.
+        /// </param>
         /// <param name="value">
         /// When this method returns <see langword="true"/>, contains the value assigned to the
         /// given parameter, if one was found; Otherwise, contains the parameter's
@@ -423,6 +432,7 @@ namespace JakePerry.SourceGen
         /// When this method returns, contains the syntax for the value passed into the constructor,
         /// or <see langword="null"/> if the argument was omitted.
         /// </param>
+        /// <param name="cancellationToken"></param>
         /// <returns>
         /// <see langword="false"/> if the attribute's syntax has errors, or has no such
         /// parameter.
