@@ -496,6 +496,11 @@ namespace JakePerry.SourceGen
         /// <para/>
         /// This may be helpful if you are emitting multiple partial types into one document.
         /// </param>
+        /// <returns>
+        /// A disposable <see cref="Scope"/> object that closes the block scope(s).
+        /// <see cref="Scope.DidBeginScope"/> is <see langword="true"/> when <paramref name="typeSymbol"/>
+        /// and its containing symbols were opened, or <see langword="false"/> if nothing was emitted.
+        /// </returns>
         /// <exception cref="ArgumentException">
         /// Thrown if <paramref name="stopSymbol"/> is equal to <paramref name="typeSymbol"/>.
         /// </exception>
@@ -584,25 +589,24 @@ namespace JakePerry.SourceGen
                     return;
                 }
 
+                // Operating under the assumption that INamespaceOrTypeSymbol is always an
+                // INamespaceSymbol (checked above), or an INamedTypeSymbol
+                if (symbol is not INamedTypeSymbol type)
+                {
+                    throw new InvalidOperationException(
+                        $"Tried to emit unexpected symbol of type {symbol.GetType()}");
+                }
+
                 ISymbol? parent = symbol.ContainingSymbol;
 
                 Emit(self, parent as INamespaceOrTypeSymbol, stop, ref depth);
 
-                if (symbol is INamedTypeSymbol type)
-                {
-                    self.AppendIndent();
-                    self.AppendSingleTypeDeclaration(Access, symbol.IsStatic, Partial, type);
-                    self.AppendLine();
+                self.AppendIndent();
+                self.AppendSingleTypeDeclaration(Access, symbol.IsStatic, Partial, type);
+                self.AppendLine();
 
-                    self.BeginBlockScope();
-                    ++depth;
-                }
-                else
-                {
-                    // Should not happen.
-                    self.AppendLine();
-                    self.AppendLine($"#error CodeBuilder.BeginPartialTypeDeclaration found unrecognized symbol of type {symbol.GetType()}");
-                }
+                self.BeginBlockScope();
+                ++depth;
             }
         }
 
