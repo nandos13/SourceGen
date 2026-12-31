@@ -125,7 +125,7 @@ if (SourceGenUtil.TryGetConstructorArgument(a, "bar", out TypedConstant v, out _
 - `NamespaceEqualityComparer`: Compare two `INamespaceSymbol` objects by their namespace string. This compares equal for the same namespace declared in two different compilations (assemblies), whereas `SymbolEqualityComparer.Default` does not.
 - `TypeAlias`: A basic representation of built-in C# type aliases, eg. `bool`, `int`, etc.
 - `TypeDeclarationKind`: Similar to the `TypeKind` enum. Unlike `TypeKind`, it represents only kinds that a generator can emit a body for, and can also represent record types. `TypeDeclarationKind` can represent: `class`, `struct`, `record`, `record struct`, `interface`.
-- `TypeFullName`: A representation of a type's full name. Construct a `TypeFullName` from `INamedTypeSymbol` once, then the `Match` method compares to any other `INamedTypeSymbol` without allocating.
+- `TypeFullName`: A representation of a type's full name. Construct a `TypeFullName` from `INamedTypeSymbol` once, then the `Match` method compares to any other `INamedTypeSymbol` without allocating in most cases.
 
 ## AI Declaration
 

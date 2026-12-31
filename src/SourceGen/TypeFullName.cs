@@ -146,17 +146,18 @@ namespace JakePerry.SourceGen
         /// </summary>
         public bool Match(INamedTypeSymbol symbol)
         {
-            if (!Name.AsSpan().Equals(symbol.MetadataName.AsSpan(), StringComparison.Ordinal))
+            ReadOnlySpan<char> span = Name.AsSpan();
+            if (!MatchType(ref span, symbol, false) || !span.IsEmpty)
             {
                 return false;
             }
 
-            ReadOnlySpan<char> span = ContainingTypes.AsSpan();
+            span = ContainingTypes.AsSpan();
             for (INamedTypeSymbol? t = symbol.ContainingType;
                 t is not null;
                 t = t.ContainingType)
             {
-                if (!TryTrimLast(ref span, t.MetadataName, '+')) return false;
+                if (!MatchType(ref span, t, true)) return false;
             }
 
             if (!span.IsEmpty) return false;
@@ -166,12 +167,48 @@ namespace JakePerry.SourceGen
                 ns is { IsGlobalNamespace: false };
                 ns = ns.ContainingNamespace)
             {
-                if (!TryTrimLast(ref span, ns.MetadataName, '.')) return false;
+                if (!MatchEndSegment(ref span, ns.MetadataName)) return false;
+                if (!MatchEndSeparator(ref span, '.')) return false;
             }
 
             return span.IsEmpty;
 
-            static bool TryTrimLast(ref ReadOnlySpan<char> span, string segment, char sep)
+            static bool MatchType(ref ReadOnlySpan<char> value, INamedTypeSymbol symbol, bool checkSeparator)
+            {
+                string name;
+                if (symbol.Arity > 0)
+                {
+                    if (!MatchArity(ref value, symbol.Arity)) return false;
+                    name = symbol.Name;
+                }
+                else
+                {
+                    name = symbol.MetadataName;
+                }
+
+                if (!MatchEndSegment(ref value, name)) return false;
+
+                if (checkSeparator && !MatchEndSeparator(ref value, '+')) return false;
+
+                return true;
+            }
+
+            static bool MatchArity(ref ReadOnlySpan<char> span, int arity)
+            {
+                ReadOnlySpan<char> s = span;
+                for (int i = arity; i > 0; i /= 10)
+                {
+                    if (s.IsEmpty || s[s.Length - 1] != (char)('0' + i % 10)) return false;
+                    s = s.Slice(0, s.Length - 1);
+                }
+
+                if (s.IsEmpty || s[s.Length - 1] != '`') return false;
+
+                span = s.Slice(0, s.Length - 1);
+                return true;
+            }
+
+            static bool MatchEndSegment(ref ReadOnlySpan<char> span, string segment)
             {
                 if (!span.EndsWith(segment.AsSpan(), StringComparison.Ordinal))
                 {
@@ -179,7 +216,11 @@ namespace JakePerry.SourceGen
                 }
 
                 span = span.Slice(0, span.Length - segment.Length);
+                return true;
+            }
 
+            static bool MatchEndSeparator(ref ReadOnlySpan<char> span, char sep)
+            {
                 if (span.IsEmpty) return true;
                 if (span.Length < 2 || span[span.Length - 1] != sep) return false;
                 span = span.Slice(0, span.Length - 1);
