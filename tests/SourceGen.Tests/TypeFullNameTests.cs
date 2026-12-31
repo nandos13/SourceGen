@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using NUnit.Framework.Constraints;
 
 namespace JakePerry.SourceGen.Tests
 {
@@ -28,6 +29,19 @@ namespace JakePerry.SourceGen.Tests
                     public class Z { }
                 }
             }
+
+            namespace N
+            {
+                public class One
+                {
+                    public class Nested { }
+                }
+
+                public class Generic<T>
+                {
+                    public class Nested { }
+                }
+            }
             """;
 
         private static CSharpCompilation? s_compilation;
@@ -44,6 +58,8 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("A.B.Outer+Inner`1+Deep", "A.B", "Outer+Inner`1", "Deep")]
         [TestCase("A.B.Gen`2", "A.B", "", "Gen`2")]
         [TestCase("X.Y.Z", "X.Y", "", "Z")]
+        [TestCase("N.One+Nested", "N", "One", "Nested")]
+        [TestCase("N.Generic`1+Nested", "N", "Generic`1", "Nested")]
         public void Constructor_ReadsEachPartFromSymbol(
             string metadataName, string @namespace, string containingTypes, string name)
         {
@@ -165,6 +181,57 @@ namespace JakePerry.SourceGen.Tests
         public void TwoPartConstructor_HasNoContainingTypes()
         {
             Assert.That(new TypeFullName("A", "N"), Is.EqualTo(new TypeFullName("A", null, "N")));
+        }
+
+        // Construction reuses the symbol's own name strings where it can. It allocates to join a
+        // namespace or containing type chain of two or more parts, and for a generic type, whose
+        // metadata name (eg. 'Generic`1') Roslyn builds on every call.
+        [TestCase("Global", false)]
+        [TestCase("N.One", false)]
+        [TestCase("N.One+Nested", false)]
+        [TestCase("N.Generic`1", true)]
+        [TestCase("N.Generic`1+Nested", true)]
+        [TestCase("A.B.Outer", true)]
+        [TestCase("A.B.Outer+Inner`1+Deep", true)]
+        public void Constructor_ReusesTheSymbolsNamesWherePossible(string metadataName, bool allocates)
+        {
+            INamedTypeSymbol symbol = GetSymbol(metadataName);
+
+            long allocated = AllocatedBytes(() => _ = new TypeFullName(symbol));
+
+            IResolveConstraint expected = allocates ? Is.GreaterThan(0) : Is.Zero;
+            Assert.That(allocated, expected);
+        }
+
+        [TestCase("Global")]
+        [TestCase("A.B.Outer+Inner`1+Deep")]
+        [TestCase("X.Y.Z")]
+        [TestCase("N.Generic`1")]
+        [TestCase("N.Generic`1+Nested")]
+        [TestCase("System.Collections.Generic.List`1")]
+        public void Match_DoesNotAllocate(string metadataName)
+        {
+            INamedTypeSymbol symbol = GetSymbol(metadataName);
+            TypeFullName fullName = new(symbol);
+            bool matched = false;
+
+            long allocated = AllocatedBytes(() => matched = fullName.Match(symbol));
+
+            Assert.That(matched, Is.True);
+            Assert.That(allocated, Is.Zero);
+        }
+
+        /// <summary>
+        /// The bytes <paramref name="action"/> allocates on this thread, measured on its second run, so
+        /// one-time costs (JIT, values Roslyn computes lazily and caches) don't count.
+        /// </summary>
+        private static long AllocatedBytes(Action action)
+        {
+            action();
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            action();
+            return GC.GetAllocatedBytesForCurrentThread() - before;
         }
     }
 }

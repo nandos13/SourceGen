@@ -25,6 +25,15 @@ namespace JakePerry.SourceGen.Tests
 
                 [Other]
                 public class Without { }
+
+                public class Members
+                {
+                    [Other, My] public void Method() { }
+                    [My] public int Property { get; set; }
+                }
+
+                [My] public enum E { }
+                [My] public delegate void D();
             }
             """;
 
@@ -167,6 +176,46 @@ namespace JakePerry.SourceGen.Tests
 
             return SourceGenUtil.FindNamedAttributeSyntax(
                 compilation.GetSemanticModel(tree), declaration.AttributeLists, name);
+        }
+
+        [TestCase("OneList")]
+        [TestCase("Method")]
+        [TestCase("Property")]
+        [TestCase("E")]
+        [TestCase("D")]
+        public void FindNamedAttributeSyntax_OnMember_FindsTheAttribute(string memberName)
+        {
+            AttributeSyntax? syntax = FindMemberAttribute(memberName, new TypeFullName("N", "MyAttribute"));
+
+            Assert.That(syntax?.ToString(), Is.EqualTo("My"));
+        }
+
+        [TestCase("Without")]
+        [TestCase("Members")]
+        public void FindNamedAttributeSyntax_OnMember_IsNullWhenAbsent(string memberName)
+        {
+            Assert.That(FindMemberAttribute(memberName, new TypeFullName("N", "MyAttribute")), Is.Null);
+        }
+
+        private static AttributeSyntax? FindMemberAttribute(string memberName, TypeFullName name)
+        {
+            CSharpCompilation compilation = TestCompilation.Compile(AttributeSource);
+            SyntaxTree tree = compilation.SyntaxTrees.Single();
+            MemberDeclarationSyntax member = tree.GetRoot()
+                .DescendantNodes()
+                .OfType<MemberDeclarationSyntax>()
+                .Single(m => NameOf(m) == memberName);
+
+            return SourceGenUtil.FindNamedAttributeSyntax(compilation.GetSemanticModel(tree), member, name);
+
+            static string? NameOf(MemberDeclarationSyntax member) => member switch
+            {
+                BaseTypeDeclarationSyntax type => type.Identifier.Text,
+                DelegateDeclarationSyntax @delegate => @delegate.Identifier.Text,
+                MethodDeclarationSyntax method => method.Identifier.Text,
+                PropertyDeclarationSyntax property => property.Identifier.Text,
+                _ => null,
+            };
         }
 
         [TestCase("Positional", "a", 1, "1")]
