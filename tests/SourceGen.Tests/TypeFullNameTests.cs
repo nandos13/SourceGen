@@ -41,6 +41,11 @@ namespace JakePerry.SourceGen.Tests
                 {
                     public class Nested { }
                 }
+
+                public class Ten<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9>
+                {
+                    public class Nested { }
+                }
             }
             """;
 
@@ -60,6 +65,8 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("X.Y.Z", "X.Y", "", "Z")]
         [TestCase("N.One+Nested", "N", "One", "Nested")]
         [TestCase("N.Generic`1+Nested", "N", "Generic`1", "Nested")]
+        [TestCase("N.Ten`10", "N", "", "Ten`10")]
+        [TestCase("N.Ten`10+Nested", "N", "Ten`10", "Nested")]
         public void Constructor_ReadsEachPartFromSymbol(
             string metadataName, string @namespace, string containingTypes, string name)
         {
@@ -78,6 +85,11 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("A.B.Outer+Inner`1", "A.B", "Outer", "Inner`1")]
         [TestCase("A.B.Outer+Inner`1+Deep", "A.B", "Outer+Inner`1", "Deep")]
         [TestCase("X.Y.Z", "X.Y", "", "Z")]
+        [TestCase("A.B.Gen`2", "A.B", "", "Gen`2")]
+        [TestCase("N.Generic`1", "N", "", "Generic`1")]
+        [TestCase("N.Generic`1+Nested", "N", "Generic`1", "Nested")]
+        [TestCase("N.Ten`10", "N", "", "Ten`10")]
+        [TestCase("N.Ten`10+Nested", "N", "Ten`10", "Nested")]
         public void Match_IsTrueForTheSameType(
             string metadataName, string @namespace, string containingTypes, string name)
         {
@@ -101,9 +113,43 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("A.B", null, "Deep")]
         [TestCase("A.B", "Outer+Inner`1", "Deep2")]
         [TestCase("A.B", "Outer+Inner`1", "deep")]
+        [TestCase("A.B", "Outer+Inner`1", "XDeep")]
+        [TestCase("A.B", "Outer+Inner`1", "Outer+Inner`1+Deep")]
+        [TestCase("A.B", "Outer+XInner`1", "Deep")]
+        [TestCase("A.B", "Outer+Inner`01", "Deep")]
         public void Match_IsFalseForLookalike(string @namespace, string? containingTypes, string name)
         {
             INamedTypeSymbol symbol = GetSymbol("A.B.Outer+Inner`1+Deep");
+            TypeFullName fullName = new(@namespace, containingTypes, name);
+
+            Assert.That(fullName.Match(symbol), Is.False);
+            Assert.That(fullName == new TypeFullName(symbol), Is.False);
+        }
+
+        // A generic type's name only matches with its arity written as Roslyn writes it: a
+        // backtick, then the arity in decimal, with no sign or leading zeros.
+        [TestCase("N.Generic`1", "N", null, "XGeneric`1")]
+        [TestCase("N.Generic`1", "N", null, "Generic")]
+        [TestCase("N.Generic`1", "N", null, "Generic`")]
+        [TestCase("N.Generic`1", "N", null, "Generic1")]
+        [TestCase("N.Generic`1", "N", null, "Generic`2")]
+        [TestCase("N.Generic`1", "N", null, "Generic`01")]
+        [TestCase("N.Generic`1", "N", null, "Generic`+1")]
+        [TestCase("N.Generic`1", "N", null, "Generic`1`1")]
+        [TestCase("A.B.Gen`2", "A.B", null, "Gen`12")]
+        [TestCase("N.Ten`10", "N", null, "Ten")]
+        [TestCase("N.Ten`10", "N", null, "Ten`0")]
+        [TestCase("N.Ten`10", "N", null, "Ten`1")]
+        [TestCase("N.Ten`10", "N", null, "Ten`010")]
+        [TestCase("N.Ten`10", "N", null, "Ten`110")]
+        [TestCase("N.Generic`1+Nested", "N", "XGeneric`1", "Nested")]
+        [TestCase("N.Generic`1+Nested", "N", "Generic", "Nested")]
+        [TestCase("N.Generic`1+Nested", "N", "Generic`01", "Nested")]
+        [TestCase("N.Ten`10+Nested", "N", "Ten`1", "Nested")]
+        public void Match_IsFalseForGenericLookalike(
+            string metadataName, string @namespace, string? containingTypes, string name)
+        {
+            INamedTypeSymbol symbol = GetSymbol(metadataName);
             TypeFullName fullName = new(@namespace, containingTypes, name);
 
             Assert.That(fullName.Match(symbol), Is.False);
@@ -209,6 +255,9 @@ namespace JakePerry.SourceGen.Tests
         [TestCase("N.Generic`1")]
         [TestCase("N.Generic`1+Nested")]
         [TestCase("System.Collections.Generic.List`1")]
+        [TestCase("A.B.Gen`2")]
+        [TestCase("N.Ten`10")]
+        [TestCase("N.Ten`10+Nested")]
         public void Match_DoesNotAllocate(string metadataName)
         {
             INamedTypeSymbol symbol = GetSymbol(metadataName);
@@ -218,6 +267,26 @@ namespace JakePerry.SourceGen.Tests
             long allocated = AllocatedBytes(() => matched = fullName.Match(symbol));
 
             Assert.That(matched, Is.True);
+            Assert.That(allocated, Is.Zero);
+        }
+
+        // Most calls compare one name against many types that don't match it.
+        [TestCase("N.Generic`1", "N", null, "One")]
+        [TestCase("N.Generic`1", "N", null, "XGeneric`1")]
+        [TestCase("N.Generic`1", "N", null, "Generic`2")]
+        [TestCase("System.Collections.Generic.List`1", "N", null, "One")]
+        [TestCase("A.B.Outer+Inner`1+Deep", "A.B", "Outer+Inner`2", "Deep")]
+        [TestCase("N.Ten`10+Nested", "N", "Ten`1", "Nested")]
+        public void Match_DoesNotAllocateForAMismatch(
+            string metadataName, string @namespace, string? containingTypes, string name)
+        {
+            INamedTypeSymbol symbol = GetSymbol(metadataName);
+            TypeFullName fullName = new(@namespace, containingTypes, name);
+            bool matched = true;
+
+            long allocated = AllocatedBytes(() => matched = fullName.Match(symbol));
+
+            Assert.That(matched, Is.False);
             Assert.That(allocated, Is.Zero);
         }
 
